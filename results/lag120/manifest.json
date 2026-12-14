@@ -1,0 +1,57 @@
+{
+  "first": "2016-01-04",
+  "last": "2023-12-29",
+  "n": 1944,
+  "groups": {
+    "price": [
+      "intraday",
+      "sum5",
+      "sum20",
+      "vol20",
+      "amplitude",
+      "volume",
+      "oi"
+    ],
+    "chain": [
+      "CS0_5",
+      "starch_ratio",
+      "M0_5",
+      "Y0_5",
+      "JD0_5"
+    ],
+    "weather": [
+      "ne_temp14",
+      "ne_rain14",
+      "usa_temp14",
+      "usa_rain14",
+      "brazil_temp14",
+      "brazil_rain14"
+    ],
+    "imports": [
+      "log_tons",
+      "log_usd",
+      "missing_tons"
+    ],
+    "cn": [
+      "cn_stocks_use",
+      "cn_surplus",
+      "cn_feed_share",
+      "cn_trade"
+    ],
+    "us": [
+      "us_stocks_use",
+      "us_output",
+      "us_trade"
+    ],
+    "br": [
+      "br_stocks_use",
+      "br_output",
+      "br_trade"
+    ],
+    "world": [
+      "world_stocks_use"
+    ]
+  },
+  "import_lag": 120,
+  "panel_sha256": "a5aed1b486ebc076404b628737b80ee576af2a9a30d19c586f52e633092c791d"
+}

@@ -1,0 +1,13 @@
+data/
+scratch/
+*.part
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+.env*
+.idea/
+.vscode/
+*.pt
+.DS_Store
+Thumbs.db
