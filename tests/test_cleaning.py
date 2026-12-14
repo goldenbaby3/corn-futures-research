@@ -121,3 +121,24 @@ def test_quality_tables():
     m = pd.read_csv(root+"trade_sources.csv")
     assert len(m)==96 and m.restored.sum()==8
     assert m.origin.value_counts().to_dict()=={"net_weight":86,"qty_kg":3,"unavailable":7}
+
+
+def test_plain_lstm_input_excludes_target_day():
+    from corn.plain import examples
+    sample = pd.Series(np.arange(100.)/100, index=pd.date_range("2017-01-01", periods=100))
+    dates, x, y = examples(sample)
+    assert dates[0] == sample.index[64]
+    assert x.shape == (36,20,1)
+    assert x[0,:,0].tolist() == list(range(44,64))
+    assert y[0] == 64
+
+
+def test_plain_lstm_uses_same_scoring_dates():
+    d = pd.read_csv("results/optimization/plain_daily.csv", index_col=0)
+    orig = pd.read_csv("results/predictions.csv",index_col=0)
+    assert d.index.equals(orig.index) and np.allclose(d.y,orig.y,atol=1e-10,rtol=0)
+    assert (np.sign(d.plain)==d.direction).all()
+    score = pd.read_csv("results/optimization/plain_scores.csv").iloc[0]
+    assert (d.y!=0).sum()==score.eligible==1189
+    assert (d.y*d.plain>0).sum()==score.correct
+    assert np.isclose(score.correct/score.eligible,score.hit)

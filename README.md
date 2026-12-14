@@ -18,7 +18,16 @@
 
 ## 方向优化的结果
 
-在相同的 1,189 个非平盘日，原回归模型答对 614 天（51.64%），清洗后直接分类的 LSTM 答对 623 天（52.40%），五日动量答对 635 天（53.41%）。没有方案达到 65%。分类器在两个测试年度只预测下跌，不能据此认定预测能力稳定增强。
+各方案均预测同一批 1,213 个交易日，排除 24 个平盘后计算命中率。
+
+| 方案 | 命中天数 / 可评分天数 | 方向准确率 |
+| --- | ---: | ---: |
+| [未调参单变量 LSTM](results/optimization/plain_scores.csv) | 591 / 1,189 | 49.71% |
+| 多因素 LSTM + 时间注意力，预测收益 | 614 / 1,189 | 51.64% |
+| 清洗后直接分类的 LSTM + 时间注意力 | 623 / 1,189 | 52.40% |
+| 五日动量对照 | 635 / 1,189 | 53.41% |
+
+分类器比未调参 LSTM 多答对 32 天，提高 2.69 个百分点，仍未达到 65%。分类器在两个测试年度只预测下跌，不能据此认定预测能力稳定增强。
 
 [优化日志](docs/optimization.md)记录了每轮改动及失败案例。[逐日方向](results/optimization/directions.csv)和[分项得分](results/optimization/scores.csv)可核对每轮分母、方向和覆盖率。下文的收益误差与回测针对原版回归，分类概率不直接当作收益率。
 
@@ -63,6 +72,7 @@ python -m corn.wasde
 python -m corn.audit
 python -m corn.run
 python -m corn.run --lag 120
+python -m corn.plain
 python -m corn.optimize
 python -m corn.figures
 ```
