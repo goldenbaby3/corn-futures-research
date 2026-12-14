@@ -35,13 +35,17 @@ def select_inputs(kind, groups, x):
     return x
 
 
-def fit(kind, groups, x, y, split, seed, epochs):
+def fit(kind, groups, x, y, split, seed, epochs, *, classify=False, validation=False):
     torch.manual_seed(seed)
     train, valid, test = [torch.tensor(np.flatnonzero(mask)) for mask in split]
     x = select_inputs(kind, groups, x)
     net = CornLSTM(x.shape[-1], attention=kind not in ["LSTM", "LSTM-all"])
     optimizer = torch.optim.Adam(net.parameters(), lr=.003, weight_decay=.0001)
-    loss = nn.SmoothL1Loss(beta=.5)
+    if classify:
+        train = train[y[train]!=0]
+        valid = valid[y[valid]!=0]
+        y = (y>0).float()
+    loss = nn.BCEWithLogitsLoss() if classify else nn.SmoothL1Loss(beta=.5)
     best, state, chosen = np.inf, None, 0
     for epoch in range(1, epochs + 1):
         net.train()
@@ -60,6 +64,12 @@ def fit(kind, groups, x, y, split, seed, epochs):
             break
     net.load_state_dict(state)
     with torch.no_grad():
+        if validation:
+            valid_all = torch.tensor(np.flatnonzero(split[1]))
+            def predict(indices):
+                value = net(x[indices])[0]
+                return (value.sigmoid() if classify else value/100).numpy()
+            return predict(valid_all), predict(test), chosen
         pred, w = net(x[test])
         weights = w.squeeze(-1).numpy() if w is not None else None
         # Targets are in percentage points. Return decimal returns to the backtest.

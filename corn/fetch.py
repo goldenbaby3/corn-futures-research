@@ -50,7 +50,7 @@ def get(item):
         if name.isnumeric():
             time.sleep(6)
         try:
-            raw = subprocess.check_output(["curl", "-fsSL", "--max-time", "65", url])
+            raw = subprocess.check_output(["curl", "-fsSL", "--max-time", "90", url])
             if name[0].isupper():
                 raw = raw.split(b"=(", 1)[-1].split(b");")[0]
             obj = json.loads(raw)
@@ -81,7 +81,7 @@ def main():
     RAW.mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(args.workers) as pool:
         failed = list(filter(None, pool.map(get, (i for i in sources() if not i[0].isnumeric()))))
-    failed.extend(filter(None, map(get, (i for i in sources() if i[0].isnumeric() and i[0] not in GAPS))))
+    failed.extend(filter(None, map(get, (i for i in sources() if i[0].isnumeric()))))
     if failed:
         raise SystemExit(f"Missing {failed}. Re-run to resume.")
 
