@@ -95,6 +95,37 @@ def compare():
     return pd.concat(years), pd.DataFrame(logs)
 
 
+def quarter_masks(dates, quarter):
+    period = dates.to_period("Q")
+    return period<quarter-4, (period>=quarter-4)&(period<quarter), period==quarter
+
+
+def followup(daily):
+    clean, labels, groups = build(enhanced=True)
+    x = clean.iloc[45:]
+    dates = x.index[LOOKBACK-1:]
+    y = labels.loc[dates, "y"].to_numpy()
+    logs = []
+    for year in YEARS:
+        splits = [("A6", str(year), split_masks(dates,year), 5)]
+        for q in pd.period_range(str(year)+"Q1",periods=4,freq="Q"):
+            splits.extend([(stage, str(q), quarter_masks(dates,q), window)
+                           for stage,window in (("A7",20),("A8",5))])
+        for stage, test_period, masks, window in splits:
+            tr, va, te = masks
+            arr = robust_scale(x, x.index < dates[va][0])
+            seq = torch.from_numpy(arr).unfold(0,LOOKBACK,1).transpose(1,2)
+            val, test, epochs = run_stage(stage,seq[:,-window:].contiguous(),y,groups,masks)
+            daily.loc[dates[te],stage] = sign(test,stage)
+            daily.loc[dates[te],stage+"_score"] = test
+            logs.append(dict(model=stage,period=test_period,train=tr.sum(),valid=va.sum(),
+                             test=te.sum(),valid_hit=hit(y[va],sign(val,stage)),
+                             epochs="|".join(map(str, epochs))))
+        print("Follow-up",year,flush=True)
+    require(daily[["A6","A7","A8"]].isin([-1,1]).all().all(), "Missing direction")
+    return pd.DataFrame(logs)
+
+
 def summarize(d):
     # Circular moving-block resampling of paired correctness differences.
     keep = d.y.ne(0)
@@ -105,7 +136,7 @@ def summarize(d):
     idx = ((starts[:,:,None]+np.arange(20))%n).reshape(3000,-1)[:,:n]
     ref = (pred.A0*pred.y>0).astype(int)
     rows = []
-    for name in ["up","momentum","A0",*STAGES,"V","A2_active","A3_active"]:
+    for name in ["up","momentum","A0",*STAGES,"V","A6","A7","A8","A2_active","A3_active"]:
         stage = name.split("_")[0]
         mask = d[name].eq(1) if "_" in name else pd.Series(True,index=d.index)
         low = high = np.nan
@@ -117,7 +148,13 @@ def summarize(d):
             subset = part.loc[mask.reindex(part.index)]
             eligible = subset[subset.y!=0]
             correct = int((eligible.y*eligible[stage]>0).sum())
-            rows.append({"model":name,"year":year,"signals":len(subset),
+            up = eligible.y>0
+            down = eligible.y<0
+            rows.append({"pred_up":(subset[stage]>0).sum(),
+                         "actual_up":up.sum(),"actual_down":down.sum(),
+                         "up_correct":(up&(eligible[stage]>0)).sum(),
+                         "down_correct":(down&(eligible[stage]<0)).sum(),
+                         "model":name,"year":year,"signals":len(subset),
                          "coverage":len(subset)/len(part),"eligible":len(eligible),
                          "correct":correct,"hit":correct/len(eligible) if len(eligible) else np.nan,
                          "low_vs_A0":low if year=="all" else np.nan,
@@ -131,6 +168,8 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     with threadpool_limits(limits=1):
         daily, folds = compare()
+        extra = followup(daily)
+    extra.to_csv(OUT/"followup.csv",index=False,float_format="%.10f")
     scores = summarize(daily)
     daily.to_csv(OUT/"directions.csv", index_label="date", float_format="%.10f")
     folds.to_csv(OUT/"validation.csv",index=False,float_format="%.10f")

@@ -6,7 +6,21 @@
 
 这是根据本科毕业设计主题重新实现的研究项目。代码、样本处理和实验结果均来自本次重建，未沿用原始毕业设计的结果。
 
-[研究报告](docs/research.md) · [数据与方法](docs/methods.md) · [逐日预测](results/predictions.csv) · [回测结果](results/strategies.csv)
+[数据预处理](docs/preprocessing.md) · [优化日志](docs/optimization.md) · [研究报告](docs/research.md) · [数据与方法](docs/methods.md) · [逐日预测](results/predictions.csv) · [回测结果](results/strategies.csv)
+
+## 多源数据如何变成可用样本
+
+四个来源共 159 个文件、496,546 条不同粒度的记录，最终对齐到 **1,944 个交易日、32 个特征**。其中 46.8 万条来自包含多种作物和地区的供需报告。程序分块筛选，检查重复键和单位，按可用日对齐。每个交易日都能[追溯到实际采用的观测日期](results/quality/availability.csv)。
+
+![进口数据缺失、补采与估算](figures/quality.png)
+
+进口金额从 88 个月补齐至 96 个月，重量从 78 个月增至 89 个月。其中 3 个月采用按千克计的数量估算值，另 7 个月保留缺失标记。异常低成交不直接删掉交易日，量仓变化和关联品种收益分别处理。[查看完整清洗流程](docs/preprocessing.md)
+
+## 方向优化的结果
+
+在相同的 1,189 个非平盘日，原回归模型答对 614 天（51.64%），清洗后直接分类的 LSTM 答对 623 天（52.40%），五日动量答对 635 天（53.41%）。没有方案达到 70%。分类器在两个测试年度只预测下跌，不能据此认定预测能力稳定增强。
+
+[优化日志](docs/optimization.md)记录了每轮改动及失败案例。[逐日方向](results/optimization/directions.csv)和[分项得分](results/optimization/scores.csv)可核对每轮分母、方向和覆盖率。下文的收益误差与回测针对原版回归，分类概率不直接当作收益率。
 
 ![2016 至 2023 年收盘价和滚动日内波动](figures/market.png)
 
@@ -46,8 +60,10 @@ python -m pip install -r requirements.txt
 python -m pytest -q
 python -m corn.fetch
 python -m corn.wasde
+python -m corn.audit
 python -m corn.run
 python -m corn.run --lag 120
+python -m corn.optimize
 python -m corn.figures
 ```
 
@@ -56,6 +72,8 @@ python -m corn.figures
 | 路径 | 内容 |
 | --- | --- |
 | [corn/fetch.py](corn/fetch.py) · [wasde.py](corn/wasde.py) | 公开接口采集、限速、缓存及供需报告下载 |
+| [clean.py](corn/clean.py) · [audit.py](corn/audit.py) | 多源清洗、质量统计和时间检查 |
+| [optimize.py](corn/optimize.py) | 方向优化及配对检验 |
 | [corn/data.py](corn/data.py) | 价格清洗、特征、发布日期对齐、分合约规则 |
 | [corn/models.py](corn/models.py) · [run.py](corn/run.py) | LSTM、注意力、逐年训练及消融 |
 | [corn/stats.py](corn/stats.py) | 疫情分析、误差比较及交易成本 |

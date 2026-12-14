@@ -76,7 +76,33 @@ def compare():
     fig.savefig(OUT/"signals.png",dpi=145)
 
 
+def quality():
+    from matplotlib.colors import ListedColormap
+    from matplotlib.patches import Patch
+    m = pd.read_csv("results/quality/trade_sources.csv")
+    z = np.select([m.origin.eq("unavailable"), m.origin.eq("qty_kg"), m.estimated],
+                  [0,1,2], default=3)
+    colors = ["#e0e6ea", "#e2a342", "#6e97b4", TEAL]
+    names = ["缺失", "数量字段估算", "净重字段估算", "净重未标估算"]
+    fig = plt.figure(figsize=(12,5.2))
+    fig.text(.06,.88,"中国玉米进口  /  每个月的重量来自哪里？",fontsize=19,weight="bold")
+    fig.text(.06,.8,"96 个月均取得进口金额。补采和单位核验后，可用重量由 78 个月增至 89 个月。",color=SUB)
+    a = fig.add_axes([.095,.17,.6,.55])
+    a.imshow(z.reshape(8,12),cmap=ListedColormap(colors),aspect="auto",vmin=0,vmax=3)
+    a.set_xticks(range(12), [f"{i}月" for i in range(1,13)])
+    a.set_yticks(range(8),range(2016,2024))
+    for x in np.arange(.5,12):
+        a.axvline(x,color="white",lw=2)
+    for y in np.arange(.5,8):
+        a.axhline(y,color="white",lw=2)
+    a.legend(handles=[Patch(color=colors[k],label=f"{names[k]}  ·  {(z==k).sum()}") for k in [3,2,1,0]],
+             loc="center left",bbox_to_anchor=(1.04,.5),frameon=False,labelspacing=1.3)
+    fig.text(.095,.032,"来源  UN Comtrade  /  HS 1005     ·     灰色月份仍保留金额，缺失重量不当作零吨。",fontsize=10,color=SUB)
+    fig.savefig(OUT/"quality.png",dpi=145)
+
+
 if __name__ == "__main__":
     setup()
     overview()
     compare()
+    quality()

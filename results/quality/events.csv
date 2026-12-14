@@ -1,0 +1,9 @@
+symbol,session,reason,action
+C0,2017-10-09,volume_below_1pct_of_trailing_median,mask_two_log_changes
+CS0,2016-05-03,volume_below_1pct_of_trailing_median,skip_in_rolling_mean
+CS0,2017-01-03,volume_below_1pct_of_trailing_median,skip_in_rolling_mean
+CS0,2017-10-09,volume_below_1pct_of_trailing_median,skip_in_rolling_mean
+M0,2017-10-09,volume_below_1pct_of_trailing_median,skip_in_rolling_mean
+Y0,2016-04-05,no_active_quote,use_observed_sessions_only
+Y0,2017-10-09,volume_below_1pct_of_trailing_median,skip_in_rolling_mean
+JD0,2017-10-09,volume_below_1pct_of_trailing_median,skip_in_rolling_mean
