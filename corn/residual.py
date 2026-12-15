@@ -108,12 +108,12 @@ def evaluate(panel, labels, groups):
     return pd.concat(all_days),pd.DataFrame(training,columns=cols)
 
 
-def summary(daily):
+def summary(daily, names=None):
     out = []
     for period,data in [("all",daily),*daily.groupby(daily.index.year)]:
         d = data[data.y!=0]
         up, down = d.y>0, d.y<0
-        for name in ["B0","A2","momentum","C1","C2","C3","C4"]:
+        for name in names or ["B0","A2","momentum","C1","C2","C3","C4"]:
             require(data[name].isin([-1,1]).all(), "No abstentions permitted")
             hit = d[name]*d.y>0
             recall_up, recall_down = hit[up].mean(), hit[down].mean()
@@ -123,7 +123,7 @@ def summary(daily):
                                     "accuracy","up_recall","down_recall","balanced_accuracy"])
 
 
-def paired(daily):
+def paired(daily, pairs=None):
     """Sample the original session order, keeping flat sessions inside blocks."""
     rng = np.random.default_rng(17)
     n = len(daily)
@@ -131,7 +131,7 @@ def paired(daily):
     idx = ((i[:,:,None]+np.arange(20))%n).reshape(len(i),-1)[:,:n]
     scoring = daily.y.to_numpy()!=0
     rows = []
-    for candidate,base in [("C1","A2"),("C2","C1"),("C3","C2"),("C4","C1"),
+    for candidate,base in pairs or [("C1","A2"),("C2","C1"),("C3","C2"),("C4","C1"),
                            ("C3","A2"),("C3","momentum"),("C3","B0")]:
         diff = ((daily[candidate]*daily.y>0).astype(int)-
                 (daily[base]*daily.y>0).astype(int)).to_numpy()

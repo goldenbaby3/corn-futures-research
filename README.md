@@ -18,18 +18,25 @@
 
 ## 方向优化的结果
 
-各方案均预测同一批 1,213 个交易日，排除 24 个平盘后计算命中率。
+主任务为预测次日开盘到收盘的方向。**按全部 1,213 个交易日验收**，24 个平盘计为未命中。65% 需要至少答对 789 天。右侧另列原先的非平盘口径，便于核对历史记录。
 
-| 方案 | 命中天数 / 可评分天数 | 方向准确率 |
-| --- | ---: | ---: |
-| [未调参单变量 LSTM](results/optimization/plain_scores.csv) | 591 / 1,189 | 49.71% |
-| 多因素 LSTM + 时间注意力，预测收益 | 614 / 1,189 | 51.64% |
-| 清洗后直接分类的 LSTM + 时间注意力 | 623 / 1,189 | 52.40% |
-| 五日动量对照 | 635 / 1,189 | 53.41% |
+| 方案 | 命中天数 | 全部交易日 | 非平盘日 |
+| --- | ---: | ---: | ---: |
+| [未调参单变量 LSTM](results/optimization/plain_scores.csv) | 591 | 48.72% | 49.71% |
+| 多因素 LSTM + 时间注意力，预测收益 | 614 | 50.62% | 51.64% |
+| 多因素 LSTM + 时间注意力，直接分类 | 623 | 51.36% | 52.40% |
+| 残差 LSTM + 滚动门槛 | 603 | 49.71% | 50.71% |
+| 跨品种预训练 LSTM，预测动量能否延续 | 602 | 49.63% | 50.63% |
+| 五日动量 + LSTM 纠错规则 | 632 | 52.10% | 53.15% |
+| 五日动量对照 | 635 | 52.35% | 53.41% |
 
-分类器比未调参 LSTM 多答对 32 天，提高 2.69 个百分点，仍未达到 65%。分类器在两个测试年度只预测下跌，不能据此认定预测能力稳定增强。
+没有方案达到 65%。组合规则纠正了五日动量的 60 次错误，也把 63 次正确判断改错。LSTM 参与纠错并没有提高该规则的全期命中率。
 
-[优化日志](docs/optimization.md)记录了每轮改动及失败案例。[逐日方向](results/optimization/directions.csv)和[分项得分](results/optimization/scores.csv)可核对每轮分母、方向和覆盖率。下文的收益误差与回测针对原版回归，分类概率不直接当作收益率。
+![分布变化与方向偏差](figures/drift.png)
+
+供需按同一作物年度的报告修订计算，交易量价改用滚动标准分。加入滚动分类门槛后，模型不再整年只判下跌，但命中率没有同步改善。[全期验收表](results/all_sessions.csv) · [预处理与复合模型实验日志](docs/optimization.md) · [逐日对照](results/residual/transfer.csv)
+
+下文的收益误差与回测针对原版回归，分类分数不直接当作收益率。
 
 ![2016 至 2023 年收盘价和滚动日内波动](figures/market.png)
 
@@ -59,6 +66,8 @@ python -m corn.replay
 python -m corn.replay --model LSTM --target fixed --band 10 --cost 1
 ```
 
+安装依赖后，用 `python -m corn.acceptance` 可离线复核全部 23 个方向方案的命中数，无需原始行情。
+
 完整重训需要 Python 3.12 或 3.13、curl、网络及 CPU。建议使用独立虚拟环境。
 
 ```bash
@@ -74,7 +83,11 @@ python -m corn.run
 python -m corn.run --lag 120
 python -m corn.plain
 python -m corn.optimize
+python -m corn.residual
+python -m corn.transfer
+python -m corn.acceptance
 python -m corn.figures
+python -m corn.diagnostics
 ```
 
 采集有缓存，可重跑续传。网络限流或来源撤下旧合约可能影响完整重训。绘图需微软雅黑、苹方、黑体或 Noto Sans CJK SC。想先检查流程可运行 `python -m corn.run --quick`，简短训练结果写入 `scratch/`，不覆盖正式结果。
@@ -83,6 +96,8 @@ python -m corn.figures
 | --- | --- |
 | [corn/fetch.py](corn/fetch.py) · [wasde.py](corn/wasde.py) | 公开接口采集、限速、缓存及供需报告下载 |
 | [clean.py](corn/clean.py) · [audit.py](corn/audit.py) | 多源清洗、质量统计和时间检查 |
+| [stationary.py](corn/stationary.py) · [residual.py](corn/residual.py) | 特征分布诊断、同市场年度供需修订、LSTM 复合模型 |
+| [transfer.py](corn/transfer.py) · [acceptance.py](corn/acceptance.py) | 跨品种预训练、动量纠错和全期计分 |
 | [optimize.py](corn/optimize.py) | 方向优化及配对检验 |
 | [corn/data.py](corn/data.py) | 价格清洗、特征、发布日期对齐、分合约规则 |
 | [corn/models.py](corn/models.py) · [run.py](corn/run.py) | LSTM、注意力、逐年训练及消融 |
